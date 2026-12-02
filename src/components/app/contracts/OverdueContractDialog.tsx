@@ -11,31 +11,27 @@ import {
 import { useDict } from "@/hooks/useDict";
 
 /**
- * S4-19 blocking pop-up (BRD 4.1.16 / 4.2.18 notes). It can't be dismissed:
- * the only way on is the contract details. No Figma design yet (D-23), so it
- * follows the pop-up 14 layout.
+ * S4-19 overdue reminder (BRD 4.1.16 / 4.2.18 notes). 1amdj41mqxk: it can be
+ * closed. No Figma design yet (D-23), so it follows the pop-up 14 layout.
  */
 export const OverdueContractDialog = ({
   contractNumber,
   isProvider,
+  onClose,
   onOpenDetails,
 }: {
   contractNumber: string;
   isProvider: boolean;
+  onClose: () => void;
   onOpenDetails: () => void;
 }) => {
   const dict = useDict();
-  const block = (event: Event) => event.preventDefault();
   return (
-    <Dialog open>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        showCloseButton={false}
-        onEscapeKeyDown={block}
-        onPointerDownOutside={block}
-        onInteractOutside={block}
         className="gap-7 rounded-[20px] border-0 bg-white px-6 py-10 shadow-xl sm:max-w-[657px]"
       >
-        <div className="flex items-start gap-6">
+        <div className="flex items-start gap-6 pe-10">
           <span className="grid size-15 shrink-0 place-content-center rounded-2xl bg-[#fdf3e7]">
             <ClockIcon className="size-7.5" />
           </span>

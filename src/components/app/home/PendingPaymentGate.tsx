@@ -2,20 +2,21 @@
 
 import { PendingPaymentDialog } from "@/components/app/home/PendingPaymentDialog";
 import { ContractStatusGroup, SortOrder } from "@/gql/graphql";
-import { useContracts, useOverdueContracts } from "@/hooks/useContracts";
+import { useContracts } from "@/hooks/useContracts";
 import { useMe } from "@/hooks/useMe";
+import { useOverdueReminder } from "@/hooks/useOverdueReminder";
 import { useState } from "react";
 
 /**
  * BRD 4.1.16: on every visit to home, the customer is reminded of the oldest
  * accepted contract still waiting for payment. Closing it lasts for this
- * visit; the overdue pop-up wins while one is showing.
+ * visit; the overdue reminder wins while one is showing.
  */
 export const PendingPaymentGate = () => {
   const { me } = useMe();
   const isCustomer = Boolean(me?.user);
   const [closed, setClosed] = useState(false);
-  const overdue = useOverdueContracts(isCustomer);
+  const overdue = useOverdueReminder();
   const pending = useContracts(
     {
       statusGroup: ContractStatusGroup.PendingPayment,
@@ -26,7 +27,7 @@ export const PendingPaymentGate = () => {
   );
   const oldest = pending.data?.items[0];
 
-  if (!isCustomer || closed || !oldest || overdue.data?.length) return null;
+  if (!isCustomer || closed || !oldest || overdue.contract) return null;
 
   return (
     <PendingPaymentDialog
