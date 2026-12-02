@@ -2,49 +2,51 @@
 
 import { OverdueContractDialog } from "@/components/app/contracts/OverdueContractDialog";
 import { useAppRouter } from "@/hooks/use.app.router";
-import { useOverdueContracts } from "@/hooks/useContracts";
 import { useMe } from "@/hooks/useMe";
+import { useOverdueReminder } from "@/hooks/useOverdueReminder";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 /**
- * S4-19: while the signed-in party has overdue contracts, block the platform
- * with a pop-up for the oldest one. It steps aside on that contract's
- * details so they can sign and complete; once it is done the user returns
- * home (BRD) and the next overdue contract, if any, takes its place.
+ * S4-19: while the signed-in party has overdue contracts, remind them with a
+ * pop-up for the oldest one. 1amdj41mqxk: it is a reminder, not a block —
+ * closing it or opening the contract details keeps it closed for that
+ * contract for this session. Once the contract opened from it is done the
+ * user returns home (BRD).
  */
 export const OverdueContractsGate = () => {
-  const { me, isLoggedIn } = useMe();
-  const overdue = useOverdueContracts(isLoggedIn);
+  const { me } = useMe();
+  const { contract, dismiss, overdue } = useOverdueReminder();
   const router = useAppRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const handling = useRef<string | null>(null);
-  const oldest = overdue.data?.[0];
 
   useEffect(() => {
     if (!handling.current || !overdue.data) return;
-    if (overdue.data.some((contract) => contract.id === handling.current)) {
+    if (overdue.data.some((item) => item.id === handling.current)) {
       return;
     }
     handling.current = null;
     router.push("/");
   }, [overdue.data, router]);
 
-  if (!isLoggedIn || !oldest) return null;
+  if (!contract) return null;
   const onDetails =
     (pathname.endsWith("/contracts") &&
-      searchParams.get("contractId") === oldest.id) ||
-    pathname.endsWith(`/contracts/${oldest.id}`);
+      searchParams.get("contractId") === contract.id) ||
+    pathname.endsWith(`/contracts/${contract.id}`);
   if (onDetails) return null;
 
   return (
     <OverdueContractDialog
-      contractNumber={String(oldest.publicId ?? oldest.id)}
+      contractNumber={String(contract.publicId ?? contract.id)}
       isProvider={Boolean(me?.provider)}
+      onClose={() => dismiss(contract.id)}
       onOpenDetails={() => {
-        handling.current = oldest.id;
-        router.push(`/contracts?contractId=${oldest.id}`);
+        handling.current = contract.id;
+        dismiss(contract.id);
+        router.push(`/contracts?contractId=${contract.id}`);
       }}
     />
   );

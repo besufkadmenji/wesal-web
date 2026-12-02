@@ -7,7 +7,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const viewer = { me: { user: { id: "user-1" }, provider: null } as unknown };
+const viewer = {
+  me: { user: { id: "user-1" }, provider: null } as unknown,
+  isLoggedIn: true,
+};
 vi.mock("@/assets/icons/contracts/popup/finance.svg", () => ({
   default: (props: object) => <svg {...props} />,
 }));
@@ -28,6 +31,7 @@ const renderGate = () =>
 
 describe("PendingPaymentGate (BRD 4.1.16 pay reminder on home)", () => {
   beforeEach(() => {
+    window.sessionStorage.clear();
     viewer.me = { user: { id: "user-1" }, provider: null };
     vi.mocked(ContractService.findAll).mockReset();
     vi.mocked(ContractService.overdue).mockReset();
@@ -71,6 +75,18 @@ describe("PendingPaymentGate (BRD 4.1.16 pay reminder on home)", () => {
     await vi.waitFor(() => expect(ContractService.overdue).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByText(en.payments.payPromptTitle)).toBeNull();
+  });
+
+  it("shows again once the overdue reminder was closed", async () => {
+    vi.mocked(ContractService.overdue).mockResolvedValue([
+      { id: "overdue-1" },
+    ] as never);
+    window.sessionStorage.setItem(
+      "wesal:dismissed-overdue-contracts",
+      JSON.stringify(["overdue-1"]),
+    );
+    renderGate();
+    expect(await screen.findByText(en.payments.payPromptTitle)).toBeVisible();
   });
 
   it("is not shown to providers", async () => {
